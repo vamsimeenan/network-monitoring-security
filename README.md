@@ -2,6 +2,9 @@
 
 A Python/Flask platform that monitors the availability of network services in real time and detects common security threats. It combines **uptime monitoring**, **exposed-service auditing** and **brute-force attack detection** in a live dashboard.
 
+## Screenshot
+![Dashboard](docs/dashboard.png)
+
 ## Features
 - **Service monitoring**: TCP health checks with latency and uptime % for every target, checked in a background thread
 - **Smart alerting**: alerts on outage, recovery and high latency; duplicate alerts are suppressed
