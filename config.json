@@ -1,0 +1,13 @@
+{
+  "interval_seconds": 30,
+  "timeout_seconds": 3,
+  "latency_threshold_ms": 500,
+  "auth_log": "sample_data/auth.log",
+  "bruteforce": {"threshold": 5, "window_seconds": 300},
+  "audit_hosts": ["127.0.0.1"],
+  "targets": [
+    {"name": "Local Dashboard", "host": "127.0.0.1", "port": 5000},
+    {"name": "Google DNS", "host": "8.8.8.8", "port": 53},
+    {"name": "GitHub HTTPS", "host": "github.com", "port": 443}
+  ]
+}

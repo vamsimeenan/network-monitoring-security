@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network Monitoring &amp; Security</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>Network Monitoring &amp; Security</h1>
+  <div>
+    <button onclick="post('/api/run')">Run checks now</button>
+    <button class="alt" onclick="audit()">Port audit (localhost)</button>
+  </div>
+</header>
+<main>
+  <h2>Services</h2>
+  <div id="cards" class="grid"></div>
+  <h2>Security alerts</h2>
+  <div id="alerts" class="table-wrap"></div>
+  <pre id="audit" hidden></pre>
+</main>
+<script>
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function post(url) { const r = await fetch(url, {method: 'POST'}); await refresh(); return r.json(); }
+async function audit() {
+  const data = await post('/api/audit'); const el = document.getElementById('audit');
+  el.hidden = false; el.textContent = 'Port audit result:\n' + JSON.stringify(data, null, 2);
+}
+function spark(vals) {
+  const v = vals.filter(x => x !== null); if (v.length < 2) return '';
+  const max = Math.max(...v, 1), w = 120, h = 30;
+  const pts = v.map((x, i) => `${(i / (v.length - 1) * w).toFixed(1)},${(h - x / max * h).toFixed(1)}`).join(' ');
+  return `<svg width="${w}" height="${h}"><polyline fill="none" stroke="#1f6feb" stroke-width="2" points="${pts}"/></svg>`;
+}
+async function refresh() {
+  const [status, alerts] = await Promise.all([fetch('/api/status').then(r => r.json()),
+                                              fetch('/api/alerts').then(r => r.json())]);
+  document.getElementById('cards').innerHTML = status.map(s => `
+    <div class="card ${s.up === null ? 'unknown' : s.up ? 'up' : 'down'}">
+      <h3>${esc(s.name)}</h3><p>${esc(s.host)}:${s.port}</p>
+      <p class="big">${s.up === null ? 'Pending' : s.up ? 'UP' : 'DOWN'}</p>
+      <p>${s.latency_ms ?? '-'} ms &middot; uptime ${s.uptime_pct ?? '-'}%</p>${spark(s.history)}</div>`).join('');
+  document.getElementById('alerts').innerHTML = alerts.length ? `<table>
+    <tr><th>Time</th><th>Severity</th><th>Category</th><th>Details</th></tr>` + alerts.map(a => `
+    <tr><td>${new Date(a.ts * 1000).toLocaleString()}</td>
+    <td><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span></td>
+    <td>${esc(a.category)}</td><td>${esc(a.message)}</td></tr>`).join('') + '</table>'
+    : '<p>No alerts yet. Click "Run checks now".</p>';
+}
+refresh(); setInterval(refresh, 5000);
+</script>
+</body>
+</html>
